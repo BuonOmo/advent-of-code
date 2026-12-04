@@ -89,6 +89,9 @@ list(enumerate(["foo", "bar"])) # [(0, 'foo'), (1, 'bar')]
 '.foo.bar'.index('.') # => 0
 '.foo.bar'.rindex('.') # => 4
 ' '.join(['a', 'b']) # => 'a b'
+'-'.join(['a', 'b']) # => 'a-b'
+f'1 + 1 = {1 + 1}' # => '1 + 1 = 2'
+f'{{}}' # => '{}'
 
 
 ## Slices
@@ -132,5 +135,37 @@ Op('e') # => ValueError
 def rec(...) -> ...:
 	# stop/garde -> on arrete d'appeler la récursion
 	#
-	# on s'appelle soi-même
+	# on s'appelle soi-même autant de fois
+	# que nécéssaire
 	# on renvoi le résultat aggrégé avec les enfants
+
+# Opérateur ternaire
+
+age = 19
+est = 'mineur' if age < 19 else 'majeur'
+
+# Context Management
+
+class Foo():
+	def __init__(self, args):
+		self.args = args
+	def __enter__(self):
+		return "rv_from_enter"
+
+	def __exit__(self, exc_type, exc_value, exc_tb):
+
+with Foo(args) as rv_from_enter: # Invokes __enter__()
+	pass
+	# Invokes __exit__()
+
+
+# matplotlib
+
+import matplotlib.pyplot as plt
+
+plt.axhline(y=0, color='k') # Horizontal line at y=0
+plt.axvline(x=0, color='k') # Vertical line at x=0
+
+# Invoke REPL
+
+import pdb; pdb.set_trace()
