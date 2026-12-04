@@ -23,7 +23,10 @@ done
 local -a folders=(*/*(/OnN))
 
 if (($#folders)); then
-	newday="${folders[1]}"
+	tmpyear="${folders[1]::4}"
+	tmpday="${folders[1]:5}"
+	(( ++tmpday ))
+	newday="${tmpyear}/${(l:2::0:)tmpday}"
 else
 	# Default to current year day 1
 	newday=$(date +%Y/01)
@@ -72,7 +75,7 @@ http --check-status "$day_url/input" \
 		if [[ -z $ADVENT_SESSION ]]; then
 			>&2 echo "Did you set ADVENT_SESSION?"
 		else
-			>&2 echo "Is your ADVENT_SESSION valid?"
+			>&2 echo "Is your ADVENT_SESSION valid (use scripts/get_session.py for a new one)?"
 		fi
 		>&2 echo "Is $day_url a valid URL?"
 		exit 1
