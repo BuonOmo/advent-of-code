@@ -1,0 +1,7 @@
+#!/usr/bin/env zsh
+
+for node in $@; do
+	echo "$node"
+	rg "\b$node\b" input
+	echo
+done
