@@ -214,7 +214,7 @@ def parse_input(filename: str | None = None) -> M:
 		return parse(file.read())
 
 @testable
-def backtrack(matrix: M) -> bool:
+def backtrack(matrix: M, parts=None) -> bool:
 	'''
 	>>> test_backtrack("""
 	... F-7#F7
@@ -269,6 +269,9 @@ def backtrack(matrix: M) -> bool:
 	|||||L---7
 	LJLJL----J
 	'''
+	if parts is None:
+		parts = count_parts(matrix)
+
 	max_options = 99
 	i = j = None
 	for u, v in scan(matrix):
@@ -286,18 +289,16 @@ def backtrack(matrix: M) -> bool:
 	if i is None or j is None:
 		return True
 
-	prev = matrix[i][j]
-
 	for possibility in possibilities(matrix, i, j):
 		matrix[i][j] = possibility
 		loop_size = loop(matrix, i, j)
-		if loop_size > 0 and loop_size < count_parts(matrix):
+		if loop_size > 0 and loop_size < parts + 1:
 			continue
 
-		if backtrack(matrix):
+		if backtrack(matrix, parts + 1):
 			return True
 
-	matrix[i][j] = prev
+	matrix[i][j] = '.'
 	return False
 
 @testable
