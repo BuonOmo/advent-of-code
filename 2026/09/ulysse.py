@@ -269,7 +269,19 @@ def backtrack(matrix: M) -> bool:
 	|||||L---7
 	LJLJL----J
 	'''
-	i, j = next(((u, v) for u, v in scan(matrix) if matrix[u][v] == '.'), (None, None))
+	max_options = 99
+	i = j = None
+	for u, v in scan(matrix):
+		if matrix[u][v] != '.':
+			continue
+
+		options = possibilities(matrix, u, v)
+		if len(options) == 1:
+			i, j = u, v
+			break
+		if len(options) < max_options:
+			max_options = len(options)
+			i, j = u, v
 
 	if i is None or j is None:
 		return True
