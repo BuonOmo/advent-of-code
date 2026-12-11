@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 from sys import argv
-from collections import deque
 from collections.abc import Iterable
 from functools import reduce
 from typing import overload
@@ -85,9 +84,9 @@ def a_star(paths, endpoints, roots: Node):
 	raise ValueError("Unreachable.")
 
 @overload
-def dijkstra(paths: list[C], endpoints:list[C], roots: Node) -> int: ...
+def dijkstra(paths: Iterable[C], endpoints: Iterable[C], roots: Node) -> int: ...
 @overload
-def dijkstra(paths: list[C], endpoints:None, roots: Node) -> dict[Node, int]: ...
+def dijkstra(paths: Iterable[C], endpoints:None, roots: Node) -> dict[Node, int]: ...
 def dijkstra(paths, endpoints, roots):
 	paths = set(paths)
 	heap: list[tuple[int, Node]] = [(0, roots)]
@@ -132,6 +131,7 @@ def part2():
 			in parse()
 		)
 	)
+
 if __name__ == '__main__':
 	print('part1:', part1())
 	print('part2:', part2())
