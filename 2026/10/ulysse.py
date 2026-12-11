@@ -39,17 +39,17 @@ def parse(filename: str | None = None) -> Iterable[tuple[set[C], set[C], set[C]]
 						paths.add((i, j))
 	yield paths, robots, shelters
 
-def dijkstra(paths, endpoints, root: C):
-	heap: list[tuple[int, C]] = [(0, root)]
-	visited: set[C] = set()
+type Node = tuple[C, ...]
 
-	def neighbours(path: C) -> Iterable[C]:
-		x, y = path
-		return (
-			(x + dx, y + dy)
-			for dx, dy in DELTAS
-			if (x + dx, y + dy) in paths
-		)
+def dijkstra(paths, endpoints, roots: Node):
+	heap: list[tuple[int, Node]] = [(0, roots)]
+	visited: set[Node] = set()
+
+	def neighbours(group: Node) -> Iterable[Node]:
+		for dx, dy in DELTAS:
+			neighbour = tuple((x + dx, y + dy) if (x + dx, y + dy) in paths else (x, y) for x, y in group)
+			if neighbour != group:
+				yield neighbour
 
 	while heap:
 		dist, current = heapq.heappop(heap)
@@ -59,7 +59,7 @@ def dijkstra(paths, endpoints, root: C):
 
 		visited.add(current)
 
-		if current in endpoints:
+		if all(node in endpoints for node in current):
 			return dist
 
 
@@ -72,14 +72,14 @@ def part1():
 	return reduce(
 		lambda a, b: a * b,
 		(
-			sum(dijkstra(paths, shelters, robot) for robot in robots)
+			sum(dijkstra(paths, shelters, (robot,)) for robot in robots)
 			for paths, robots, shelters in parse()
 		)
 	)
 
 def part2():
-	pass
-
+	for paths, robots, shelters in parse():
+		print(dijkstra(paths, shelters, tuple(robots)))
 if __name__ == '__main__':
 	print('part1:', part1())
 	print('part2:', part2())
