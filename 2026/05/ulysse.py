@@ -1,5 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 from __future__ import annotations
+
+from sys import path; path.insert(0, '/Users/ody/Dev/BuonOmo/advent')
 
 import re
 from abc import ABC, abstractmethod
@@ -7,6 +9,7 @@ from collections import deque
 from collections.abc import Callable, Iterable
 from sys import argv
 
+from pyutil import timed
 
 def dbg(*args, **kwargs):
 	from sys import stderr
@@ -142,31 +145,31 @@ class Oct(Action):
 
 def bfs(actions: list[Action], start_node: int = 0, /, *, stop: Callable[[int, int], bool]) -> Iterable[int]:
 	'''
-	Return a list of parcoured values.
+	Return a list of parcoured values. But better.
+	See https://cp-algorithms.com/graph/01_bfs.html
 
-	>>> bfs([Mul(2), Append(1)], stop=lambda _, dist: dist > 1)
+	>>> bfs01([Mul(2), Append(1)], stop=lambda _, dist: dist > 1)
 	{0: 0, 1: 1}
-	>>> bfs([Mul(2)], 8000, stop=lambda val, _: val > 9999)
+	>>> bfs01([Mul(2)], 8000, stop=lambda val, _: val > 9999)
 	{8000: 0}
 	'''
 
 	visited: dict[int, int] = {}
-	queue = deque([(start_node, 0)])
-	while queue:
-		current, distance = queue.popleft()
+	distance = 0
+	q0, q1 = [start_node], []
+	while q0:
+		current = q0.pop()
 
-		if stop(current, distance):
-			continue
+		if not stop(current, distance) and current not in visited:
+			visited[current] = distance
+			q1.extend(action(current) for action in actions)
 
-		if current in visited:
-			continue
-
-		visited[current] = distance
-
-		for action in actions:
-			queue.append((action(current), distance + 1))
+		if not q0:
+			distance += 1
+			q0, q1 = q1, q0
 
 	return visited.keys()
+
 
 def parse(filename: str | None = None) -> list[Action]:
 	if not filename:
@@ -183,7 +186,7 @@ def part1() -> int:
 	'''
 	return sum(bfs(parse(), stop=lambda _, dist: dist > 3))
 
-
+@timed
 def part2() -> int:
 	return sum(bfs(parse(), stop=lambda value, _: value > 9999))
 
