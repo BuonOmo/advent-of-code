@@ -75,33 +75,64 @@ def mundane_bfs(paths: set[complex], root: complex):
 
 	return distances
 
-def conn_bfs(conn: Conn, root: complex, grid_size: int):
-	distances: dict[complex, int] = dict()
+def conn_bfs(rec: Grid, exp: dict[str, Conn], root: complex, current_size: int, new_size: int, initial_size: int):
+	'''
+	`root` is expressed within the `new_size` grid.
+	'''
 	queue: deque[tuple[complex, int]] = deque()
 	queue.append((root, 0))
+	visited: set[complex] = set()
 	rv: dict[complex, int] = dict()
+
+	def expand_neighbours(new_pos: complex):
+		initial_pos: complex = complex(
+			new_pos.real // current_size,
+			new_pos.imag // current_size
+		)
+		assert (initial_pos.real < initial_size) and (initial_pos.imag < initial_size)
+		room_border = initial_pos * current_size
+		current_pos: complex = new_pos - room_border
+		current_room = rec[initial_pos]
+		current_exp: Conn = exp[current_room]
+		if current_pos in current_exp: # Shouldn't this always be true ?
+			for neighbour, dist in current_exp[current_pos].items():
+				assert 0 < dist < current_size * current_size, f"dist is not 0 < {dist} < {current_size}²"
+				yield neighbour + room_border, dist
+		for dir in DIRECTIONS:
+			next_pos = new_pos + dir
+			next_initial_pos = complex(
+				next_pos.real // current_size,
+				next_pos.imag // current_size
+			)
+			# todo: this is actually the place where we cant hit out of border and quickly detect if we can add to rv (aka if it is -1 or initial_size)
+			assert (next_initial_pos.real <= initial_size) and (next_initial_pos.imag <= initial_size)
+			if next_initial_pos == initial_pos: # doesn't change room (todo: there may be a fast way to compute that)
+				# right now, we have 3 misses for 1 hit every time.
+				continue
+			next_room_border = next_initial_pos * current_size
+			if next_initial_pos in rec and next_pos - next_room_border in exp[rec[next_initial_pos]]:
+				for neighbour, dist in exp[rec[next_initial_pos]][next_pos - next_room_border].items():
+					assert 0 < dist < current_size * current_size
+					yield neighbour + next_room_border, dist + 1
+
 
 	while queue:
 		current, distance = queue.popleft()
 
-		if current in distances:
+		if current in visited:
 			continue
 		else:
-			distances[current] = distance
-			if is_border(current, grid_size):
+			visited.add(current)
+			if is_border(current, new_size):
 				rv[current] = distance
+
 
 		queue.extend(
 			(neighbour, distance + dist)
-			for neighbour, dist in conn[current].items()
-		)
-		# TODO: there maybe a smarted way to fill the 1 gap.
-		queue.extend(
-			(current + dir, distance + 1)
-			for dir in DIRECTIONS
-			if current + dir in conn
+			for neighbour, dist in expand_neighbours(current)
 		)
 
+	del rv[root]
 	return rv
 
 
@@ -127,28 +158,45 @@ def compute_distances(recursive: Grid, expanded_rooms: dict[str, Conn], grid_siz
 	... .....
 	... #####
 	... ##.##
-	... """)}, 5)[2+0j][2+24j]
+	... """)}, 5, 5)[2+0j][2+24j]
 	24
 	'''
-	expanded: Conn = {}
 	new_size = grid_size * initial_size
-	border_candidates = []
+	next: Conn = {}
 	for coord, sub in recursive.items():
+		if not is_border(coord, initial_size):
+			continue
+
 		x = coord * grid_size
-		for start, ends in expanded_rooms[sub].items():
-			new_coord = x + start
-			if is_border(new_coord, new_size):
-				border_candidates.append(new_coord)
-			expanded[new_coord] = curr = {}
-			for end, dist in ends.items():
-				curr[x + end] = dist
 
-	reduced = {}
+		for start in expanded_rooms[sub].keys():
+			if not is_border(start, grid_size):
+				continue
 
-	for start_point in border_candidates:
-		reduced[start_point] = conn_bfs(expanded, start_point, new_size)
+			new_pos = x + start
+			if not is_border(new_pos, new_size):
+				continue
 
-	return reduced
+			distances = conn_bfs(recursive, expanded_rooms, new_pos, grid_size, new_size, initial_size)
+			if distances:
+				next[new_pos] = distances
+	# border_candidates = []
+	# for coord, sub in recursive.items():
+	# 	x = coord * grid_size
+	# 	for start, ends in expanded_rooms[sub].items():
+	# 		new_coord = x + start
+	# 		if is_border(new_coord, new_size):
+	# 			border_candidates.append(new_coord)
+	# 		expanded[new_coord] = curr = {}
+	# 		for end, dist in ends.items():
+	# 			curr[x + end] = dist
+
+# 	reduced = {}
+#
+# 	for start_point in border_candidates:
+# 		reduced[start_point] = conn_bfs(expanded, start_point, new_size)
+
+	return next
 
 
 
@@ -176,5 +224,10 @@ if __name__ == '__main__':
 		expanded_rooms = next_step
 		grid_size = grid_size * initial_grid_size
 
-	assert grid_size == 9_765_625
+	final = compute_distances(recursives["T"], expanded_rooms, grid_size, initial_grid_size)
 	pprint(grid_size)
+	pprint(min(
+		v
+		for l in final.values()
+		for v in l.values()
+	)) # 19472200
