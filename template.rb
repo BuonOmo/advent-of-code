@@ -1,8 +1,9 @@
 #!/usr/bin/env ruby
 
-input = ARGV[0] == "ex" ? "example" : "input"
-
-result = IO.foreach(File.join(__dir__, input), chomp: true).map do |line|
+# $< is either STDIN or the first file argument.
+# Hence ./part1.rb input works.
+$<.file.tty? && ARGV[0] = File.join(__dir__, "example")
+result = $<.foreach(chomp: true).map do |line|
 end
 
 p result

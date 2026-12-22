@@ -1,14 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S PYTHONPATH="${HOME}/Dev/BuonOmo/advent:${PYTHONPATH}" python
 
-from sys import argv
+from pyutil import read_input
 
-
-def parse(filename: str | None = None) -> ...:
-	if not filename:
-		filename = argv[1]
-	with open(filename, 'r') as file:
-		for line in file:
-			yield line.strip()
 
 if __name__ == '__main__':
-	input = parse()
+	input = read_input()
