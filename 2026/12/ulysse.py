@@ -94,10 +94,9 @@ def conn_bfs(rec: Grid, exp: dict[str, Conn], root: complex, current_size: int, 
 		current_pos: complex = new_pos - room_border
 		current_room = rec[initial_pos]
 		current_exp: Conn = exp[current_room]
-		if current_pos in current_exp: # Shouldn't this always be true ?
-			for neighbour, dist in current_exp[current_pos].items():
-				assert 0 < dist < current_size * current_size, f"dist is not 0 < {dist} < {current_size}²"
-				yield neighbour + room_border, dist
+		for neighbour, dist in current_exp[current_pos].items():
+			assert 0 < dist < current_size * current_size, f"dist is not 0 < {dist} < {current_size}²"
+			yield neighbour + room_border, dist
 		for dir in DIRECTIONS:
 			next_pos = new_pos + dir
 			next_initial_pos = complex(
@@ -180,22 +179,6 @@ def compute_distances(recursive: Grid, expanded_rooms: dict[str, Conn], grid_siz
 			distances = conn_bfs(recursive, expanded_rooms, new_pos, grid_size, new_size, initial_size)
 			if distances:
 				next[new_pos] = distances
-	# border_candidates = []
-	# for coord, sub in recursive.items():
-	# 	x = coord * grid_size
-	# 	for start, ends in expanded_rooms[sub].items():
-	# 		new_coord = x + start
-	# 		if is_border(new_coord, new_size):
-	# 			border_candidates.append(new_coord)
-	# 		expanded[new_coord] = curr = {}
-	# 		for end, dist in ends.items():
-	# 			curr[x + end] = dist
-
-# 	reduced = {}
-#
-# 	for start_point in border_candidates:
-# 		reduced[start_point] = conn_bfs(expanded, start_point, new_size)
-
 	return next
 
 
@@ -215,7 +198,6 @@ if __name__ == '__main__':
 	grid_size = initial_grid_size
 
 	for _ in range(8):
-		print(_)
 		next_step = {}
 		for name, recursive in recursives.items():
 			distances = compute_distances(recursive, expanded_rooms, grid_size, initial_grid_size)
@@ -225,7 +207,6 @@ if __name__ == '__main__':
 		grid_size = grid_size * initial_grid_size
 
 	final = compute_distances(recursives["T"], expanded_rooms, grid_size, initial_grid_size)
-	pprint(grid_size)
 	pprint(min(
 		v
 		for l in final.values()
