@@ -81,7 +81,7 @@ def conn_bfs(rec: Grid, exp: dict[str, Conn], root: complex, current_size: int, 
 	'''
 	queue: deque[tuple[complex, int]] = deque()
 	queue.append((root, 0))
-	visited: set[complex] = set()
+	visited: set[complex] = {root}
 	rv: dict[complex, int] = dict()
 
 	def expand_neighbours(new_pos: complex):
@@ -97,41 +97,41 @@ def conn_bfs(rec: Grid, exp: dict[str, Conn], root: complex, current_size: int, 
 		for neighbour, dist in current_exp[current_pos].items():
 			assert 0 < dist < current_size * current_size, f"dist is not 0 < {dist} < {current_size}²"
 			yield neighbour + room_border, dist
-		for dir in DIRECTIONS:
-			next_pos = new_pos + dir
-			next_initial_pos = complex(
-				next_pos.real // current_size,
-				next_pos.imag // current_size
-			)
-			# todo: this is actually the place where we cant hit out of border and quickly detect if we can add to rv (aka if it is -1 or initial_size)
-			assert (next_initial_pos.real <= initial_size) and (next_initial_pos.imag <= initial_size)
-			if next_initial_pos == initial_pos: # doesn't change room (todo: there may be a fast way to compute that)
-				# right now, we have 3 misses for 1 hit every time.
-				continue
-			next_room_border = next_initial_pos * current_size
-			if next_initial_pos in rec and next_pos - next_room_border in exp[rec[next_initial_pos]]:
-				for neighbour, dist in exp[rec[next_initial_pos]][next_pos - next_room_border].items():
-					assert 0 < dist < current_size * current_size
-					yield neighbour + next_room_border, dist + 1
+
+
+		if current_pos.real == 0:
+			dir = -1 + 0j
+		elif current_pos.real == current_size - 1:
+			dir = 1 + 0j
+		elif current_pos.imag == 0:
+			dir = -1j
+		elif current_pos.imag == current_size - 1:
+			dir = 1j
+
+		next_pos = new_pos + dir
+		next_initial_pos = complex(
+			next_pos.real // current_size,
+			next_pos.imag // current_size
+		)
+
+		assert (next_initial_pos.real <= initial_size) and (next_initial_pos.imag <= initial_size)
+		next_room_border = next_initial_pos * current_size
+		if next_initial_pos in rec and next_pos - next_room_border in exp[rec[next_initial_pos]]:
+			for neighbour, dist in exp[rec[next_initial_pos]][next_pos - next_room_border].items():
+				assert 0 < dist < current_size * current_size
+				yield neighbour + next_room_border, dist + 1
 
 
 	while queue:
 		current, distance = queue.popleft()
 
-		if current in visited:
-			continue
-		else:
-			visited.add(current)
-			if is_border(current, new_size):
-				rv[current] = distance
+		for neighbour, dist in expand_neighbours(current):
+			if neighbour not in visited:
+				queue.append((neighbour, distance + dist))
+				visited.add(neighbour)
+				if is_border(neighbour, new_size):
+					rv[neighbour] = distance + dist
 
-
-		queue.extend(
-			(neighbour, distance + dist)
-			for neighbour, dist in expand_neighbours(current)
-		)
-
-	del rv[root]
 	return rv
 
 
