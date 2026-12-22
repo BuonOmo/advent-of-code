@@ -28,7 +28,7 @@ class Action(ABC):
 		Mul(5)
 		'''
 		match re.findall(r'bksp|oct|->|\d|[*/]', token):
-			case [x, '->', y]: return Replace(int(x), int(y))
+			case [x, '->', y]: return Replace(x, y)
 			case ['*', x]: return Mul(int(x))
 			case ['/', x]: return Div(int(x))
 			case ['bksp']: return Bksp()
@@ -52,7 +52,11 @@ class Action(ABC):
 		return self.run(state)
 
 	def __repr__(self) -> str:
-		return f'{self.__class__.__name__}({str(self.a) if self.a else ''}{', ' + str(self.b) if self.b else ''})'
+		return f'{self.__class__.__name__}({
+			str(self.a) if self.a is not None else ''
+		}{
+			', ' + str(self.b) if self.b is not None else ''
+		})'
 
 	def __ror__(self, state: int) -> int:
 		'''
@@ -79,15 +83,39 @@ class Append(Action):
 		return state * 10 + self.a
 
 class Replace(Action):
-	a: int
-	b: int
+	a: str
+	b: str
+
+	def __init__(self, a, b):
+		self.a = str(a)
+		self.b = str(b)
 
 	def run(self, state: int) -> int:
 		'''
 		>>> Replace(1, 8).run(101)
 		808
+		>>> Replace(1, 8).run(0)
+		0
+		>>> 0 | Replace(0, 6)
+		6
+		>>> 2 | Replace(0, 6)
+		2
+		>>> 20 | Replace(0, 6)
+		26
 		'''
-		return int(re.sub(str(self.a), str(self.b), str(state)))
+		return int(str(state).replace(self.a, self.b))
+
+		rv = 0
+		t = 0
+		while True:
+			state, rest = divmod(state, 10)
+			if rest == self.a:
+				rest = self.b
+			rv += rest * 10 ** t
+			t+=1
+			if state == 0:
+				break
+		return rv
 
 class Mul(Action):
 	a: int
@@ -126,9 +154,7 @@ class Bksp(Action):
 		>>> Bksp().run(2)
 		0
 		'''
-		if state < 10:
-			return 0
-		return int(str(state)[:-1])
+		return state // 10
 
 class Oct(Action):
 	a: None
@@ -141,34 +167,41 @@ class Oct(Action):
 		>>> Oct().run(173)
 		255
 		'''
-		return int(oct(state)[2:])
+		return int(f'{state:o}')
+		rv = 0
+		p = 1
+		while state > 0:
+			rv += (state & 7) * p
+			state = state >> 3
+			p *= 10
+		return rv
 
 def bfs(actions: list[Action], start_node: int = 0, /, *, stop: Callable[[int, int], bool]) -> Iterable[int]:
 	'''
 	Return a list of parcoured values. But better.
 	See https://cp-algorithms.com/graph/01_bfs.html
 
-	>>> bfs01([Mul(2), Append(1)], stop=lambda _, dist: dist > 1)
-	{0: 0, 1: 1}
-	>>> bfs01([Mul(2)], 8000, stop=lambda val, _: val > 9999)
-	{8000: 0}
+	>>> bfs([Mul(2), Append(1)], stop=lambda _, dist: dist > 1)
+	{0, 1}
+	>>> bfs([Mul(2)], 8000, stop=lambda val, _: val > 9999)
+	{8000}
 	'''
 
-	visited: dict[int, int] = {}
+	visited: set[int] = {start_node}
 	distance = 0
-	q0, q1 = [start_node], []
+	q0 = [start_node]
 	while q0:
-		current = q0.pop()
+		distance += 1
+		q1 = []
+		for current in q0:
+			for action in actions:
+				next = action.run(current)
+				if next not in visited and not stop(next, distance):
+					visited.add(next)
+					q1.append(next)
+		q0 = q1
 
-		if not stop(current, distance) and current not in visited:
-			visited[current] = distance
-			q1.extend(action(current) for action in actions)
-
-		if not q0:
-			distance += 1
-			q0, q1 = q1, q0
-
-	return visited.keys()
+	return visited
 
 
 def parse(filename: str | None = None) -> list[Action]:
